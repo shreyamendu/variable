@@ -14,7 +14,7 @@ pipeline {
         JUNIT_REPORT = 'target/surefire-reports/*.xml'
         COVERAGE_XML = 'target/site/jacoco/jacoco.xml'
 
-        JFROG_URL = 'http://18.60.254.199:8082'
+        JFROG_URL = 'http://16.112.66.238:8082'
         JFROG_REPO = 'libs-snapshot-local'
         JFROG_JAR = 'target/calculator-app-1.0-SNAPSHOT.jar'
     }
