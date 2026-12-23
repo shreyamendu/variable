@@ -31,7 +31,7 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
+                withSonarQubeEnv('SonarQubeServer') {
                     sh '''
                         mvn sonar:sonar \
                         -Dsonar.projectKey=shreyamendu_variable \
