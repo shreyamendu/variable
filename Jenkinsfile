@@ -35,7 +35,8 @@ pipeline {
                     sh '''
                         mvn sonar:sonar \
                         -Dsonar.projectKey=shreyamendu_variable \
-                        -Dsonar.organization=shreyamendu
+                        -Dsonar.organization=shreyamendu \
+                        -Dsonar.host.url=https://sonarcloud.io
                     '''
                 }
             }
