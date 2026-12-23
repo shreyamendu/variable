@@ -71,7 +71,7 @@
         <repository>
             <id>jfrog-releases</id>
             <name>JFrog Release Repository</name>
-            <url>https://YOUR_JFROG_URL/artifactory/libs-release-local</url>
+            <url>http://18.60.254.199:8082/artifactory/libs-release-local/</url>
         </repository>
 
     </distributionManagement>
