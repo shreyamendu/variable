@@ -1,4 +1,3 @@
-
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
@@ -6,15 +5,22 @@
 
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- Project Information -->
     <groupId>com.example</groupId>
     <artifactId>calculator-app</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
+    <!-- Project Properties -->
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.10.2</junit.version>
+
+        <!-- JaCoCo Coverage Report -->
+        <sonar.coverage.jacoco.xmlReportPaths>
+            target/site/jacoco/jacoco.xml
+        </sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <!-- Dependencies -->
@@ -55,7 +61,35 @@
                 <version>3.4.1</version>
             </plugin>
 
-            <!-- SonarQube Maven Plugin -->
+            <!-- JaCoCo Code Coverage Plugin -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+
+                <executions>
+
+                    <!-- Attach JaCoCo Agent -->
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+
+                    <!-- Generate Coverage Report -->
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+
+                </executions>
+            </plugin>
+
+            <!-- SonarQube Cloud Maven Plugin -->
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
@@ -65,14 +99,14 @@
         </plugins>
     </build>
 
-    <!-- JFrog Deployment Configuration -->
+    <!-- JFrog Artifactory Deployment Configuration -->
     <distributionManagement>
 
-        <repository>
-            <id>jfrog-releases</id>
-            <name>JFrog Release Repository</name>
-            <url>http://18.60.254.199:8082/artifactory/libs-release-local/</url>
-        </repository>
+        <snapshotRepository>
+            <id>jfrog-snapshots</id>
+            <name>JFrog Snapshot Repository</name>
+            <url>http://18.60.254.199:8082/artifactory/libs-snapshot-local/</url>
+        </snapshotRepository>
 
     </distributionManagement>
 
