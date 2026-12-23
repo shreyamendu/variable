@@ -1,82 +1,141 @@
-
 pipeline {
     agent any
 
+        environment {
+
+        // Git Configuration
+        GIT_BRANCH = 'main'
+        GIT_URL = 'https://github.com/shreyamendu/variable'
+
+        // Maven Configuration
+        MAVEN_GOALS = 'clean verify'
+
+        // SonarQube Cloud Configuration
+        SONAR_URL = 'https://sonarcloud.io'
+        SONAR_ORG = 'shreyamendu'
+        SONAR_PROJECT_KEY = 'shreyamendu_variable'
+
+        // JUnit Report
+        JUNIT_REPORT = 'target/surefire-reports/*.xml'
+
+        // JaCoCo Coverage Report
+        COVERAGE_XML = 'target/site/jacoco/jacoco.xml'
+
+        // JFrog Artifactory Configuration
+        JFROG_URL = 'http://18.60.254.199:8082'
+        JFROG_REPO = 'libs-snapshot-local'
+        JFROG_SERVER_ID = 'jfrog-snapshots'
+        JFROG_JAR = 'target/calculator-app-1.0-SNAPSHOT.jar'
+    }
+
     stages {
+
+        stage('Git Checkout') {
+            steps {
+                git branch: "${env.GIT_BRANCH}",
+                    url: "${env.GIT_URL}"
+            }
+        }
+
+        stage('Environment Variables Analysis') {
+            steps {
+                echo "Git Branch: ${env.GIT_BRANCH}"
+                echo "Git URL: ${env.GIT_URL}"
+                echo "Maven Goals: ${env.MAVEN_GOALS}"
+
+                echo "Sonar URL: ${env.SONAR_URL}"
+                echo "Sonar Organization: ${env.SONAR_ORG}"
+                echo "Sonar Project Key: ${env.SONAR_PROJECT_KEY}"
+
+                echo "JUnit Report: ${env.JUNIT_REPORT}"
+                echo "Coverage XML: ${env.COVERAGE_XML}"
+
+                echo "JFrog URL: ${env.JFROG_URL}"
+                echo "JFrog Repository: ${env.JFROG_REPO}"
+                echo "JFrog Server ID: ${env.JFROG_SERVER_ID}"
+                echo "JFrog JAR: ${env.JFROG_JAR}"
+            }
+        }
 
         stage('Maven Build') {
             steps {
-                sh 'mvn clean compile'
+                sh 'mvn $MAVEN_GOALS'
             }
         }
 
-        stage('JUnit Test') {
+        stage('JUnit Test Report') {
             steps {
-                sh 'mvn test'
-            }
-            post {
-                always {
-                    junit 'target/surefire-reports/*.xml'
-                }
+                junit testResults: "${env.JUNIT_REPORT}"
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('JaCoCo Coverage') {
+            steps {
+                script {
+                    if (!fileExists(env.COVERAGE_XML)) {
+                        error "Coverage report not found: ${env.COVERAGE_XML}"
+                    }
+                }
+
+                archiveArtifacts artifacts: "${env.COVERAGE_XML}"
+            }
+        }
+
+        stage('SonarQube Cloud Analysis') {
             steps {
                 withSonarQubeEnv('SonarQubeServer') {
-                    sh '''
-                        mvn sonar:sonar \
-                        -Dsonar.projectKey=shreyamendu_variable \
-                        -Dsonar.organization=shreyamendu \
-                        -Dsonar.host.url=https://sonarcloud.io
-                    '''
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonarcloud-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        sh '''
+                            mvn sonar:sonar \
+                            -Dsonar.host.url="$SONAR_URL" \
+                            -Dsonar.organization="$SONAR_ORG" \
+                            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+                            -Dsonar.coverage.jacoco.xmlReportPaths="$COVERAGE_XML" \
+                            -Dsonar.token="$SONAR_TOKEN"
+                        '''
+                    }
                 }
             }
         }
 
-        stage('Maven Verify') {
+        stage('Quality Gate') {
             steps {
-                sh 'mvn verify'
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
             }
         }
 
-        stage('Archive Artifacts') {
+        stage('Verify JAR') {
             steps {
-                archiveArtifacts artifacts: 'target/*.jar',
-                    fingerprint: true
+                script {
+                    if (!fileExists(env.JFROG_JAR)) {
+                        error "JAR file not found: ${env.JFROG_JAR}"
+                    }
+                }
+
+                echo "JAR ready: ${env.JFROG_JAR}"
             }
         }
 
-        stage('JFrog Deployment') {
+        stage('Deploy to JFrog Artifactory') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'variableJfrog',
-                        usernameVariable: 'JFROG_USER',
-                        passwordVariable: 'JFROG_TOKEN'
+                configFileProvider([
+                    configFile(
+                        fileId: 'jfrog-maven-settings',
+                        variable: 'MAVEN_SETTINGS_FILE'
                     )
                 ]) {
                     sh '''
-                        mkdir -p ~/.m2
-
-                        cat > ~/.m2/settings.xml <<EOF
-<settings>
-    <servers>
-        <server>
-            <id>jfrog-releases</id>
-            <username>${JFROG_USER}</username>
-            <password>${JFROG_TOKEN}</password>
-        </server>
-        <server>
-            <id>jfrog-snapshots</id>
-            <username>${JFROG_USER}</username>
-            <password>${JFROG_TOKEN}</password>
-        </server>
-    </servers>
-</settings>
-EOF
-
-                        mvn deploy
+                        mvn deploy \
+                        -DskipTests \
+                        -s "$MAVEN_SETTINGS_FILE" \
+                        -DaltDeploymentRepository="$JFROG_SERVER_ID::${JFROG_URL%/}/artifactory/$JFROG_REPO"
                     '''
                 }
             }
@@ -84,13 +143,19 @@ EOF
     }
 
     post {
+        always {
+            archiveArtifacts(
+                artifacts: "${env.JFROG_JAR}",
+                allowEmptyArchive: true
+            )
+        }
+
         success {
-            echo 'Pipeline completed successfully!'
-            echo 'Artifact uploaded to JFrog!'
+            echo 'CI/CD Pipeline Completed Successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'CI/CD Pipeline Failed!'
         }
     }
 }
