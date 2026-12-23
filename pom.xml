@@ -9,6 +9,7 @@
     <groupId>com.example</groupId>
     <artifactId>calculator-app</artifactId>
     <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
@@ -16,9 +17,10 @@
         <junit.version>5.10.2</junit.version>
     </properties>
 
+    <!-- Dependencies -->
     <dependencies>
 
-        <!-- JUnit 5 Dependency -->
+        <!-- JUnit 5 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -28,6 +30,7 @@
 
     </dependencies>
 
+    <!-- Maven Plugins -->
     <build>
         <plugins>
 
@@ -52,7 +55,25 @@
                 <version>3.4.1</version>
             </plugin>
 
+            <!-- SonarQube Maven Plugin -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>5.2.0.4988</version>
+            </plugin>
+
         </plugins>
     </build>
+
+    <!-- JFrog Deployment Configuration -->
+    <distributionManagement>
+
+        <repository>
+            <id>jfrog-releases</id>
+            <name>JFrog Release Repository</name>
+            <url>https://YOUR_JFROG_URL/artifactory/libs-release-local</url>
+        </repository>
+
+    </distributionManagement>
 
 </project>
