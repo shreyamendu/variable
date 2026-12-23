@@ -105,7 +105,7 @@
         <snapshotRepository>
             <id>jfrog-snapshots</id>
             <name>JFrog Snapshot Repository</name>
-            <url>http://18.60.254.199:8082/artifactory/libs-snapshot-local/</url>
+            <url>http://16.112.66.238:8082/artifactory/libs-snapshot-local/</url>
         </snapshotRepository>
 
     </distributionManagement>
